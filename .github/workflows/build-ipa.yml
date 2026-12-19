@@ -20,23 +20,22 @@ jobs:
 
       - name: Build unsigned IPA
         run: |
-          if grep -q 'OPENOMSI_TEAM_ID' scripts/build-apple.sh; then
-            echo "=== scripts/build-apple.sh ==="
-            cat scripts/build-apple.sh
-          fi
-          cd apple
-          xcodegen generate
+          chmod +x scripts/build-apple.sh
+          scripts/build-apple.sh rust ios
+          scripts/build-apple.sh project
+          xcodebuild -project apple/openOMSI.xcodeproj -list
+          SCHEME=$(xcodebuild -project apple/openOMSI.xcodeproj -list -json | python3 -c "import json,sys; schemes=json.load(sys.stdin)['project']['schemes']; print(next((s for s in schemes if 'ios' in s.lower()), schemes[0]))")
+          echo "Using scheme: $SCHEME"
           xcodebuild \
-            -project openOMSI.xcodeproj \
-            -scheme openOMSI \
+            -project apple/openOMSI.xcodeproj \
+            -scheme "$SCHEME" \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath ../build/ios \
+            -derivedDataPath build/ios \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             build
-          cd ..
           APP_PATH=$(find build/ios/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
           test -n "$APP_PATH"
           mkdir -p dist/apple/Payload
@@ -51,3 +50,4 @@ jobs:
           name: openOMSI-ipa
           path: dist/apple/openOMSI.ipa
           if-no-files-found: error
+
