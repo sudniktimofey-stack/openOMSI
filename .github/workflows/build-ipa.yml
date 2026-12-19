@@ -20,8 +20,30 @@ jobs:
 
       - name: Build unsigned IPA
         run: |
-          chmod +x scripts/build-apple.sh
-          scripts/build-apple.sh ipa
+          if grep -q 'OPENOMSI_TEAM_ID' scripts/build-apple.sh; then
+            echo "=== scripts/build-apple.sh ==="
+            cat scripts/build-apple.sh
+          fi
+          cd apple
+          xcodegen generate
+          xcodebuild \
+            -project openOMSI.xcodeproj \
+            -scheme openOMSI \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ../build/ios \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          cd ..
+          APP_PATH=$(find build/ios/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$APP_PATH"
+          mkdir -p dist/apple/Payload
+          cp -R "$APP_PATH" dist/apple/Payload/
+          cd dist/apple
+          zip -qry openOMSI.ipa Payload
+          rm -rf Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
@@ -29,5 +51,3 @@ jobs:
           name: openOMSI-ipa
           path: dist/apple/openOMSI.ipa
           if-no-files-found: error
-
-        
