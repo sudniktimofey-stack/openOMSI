@@ -10,6 +10,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
       - name: Install Rust stable and iOS target
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -26,3 +29,5 @@ jobs:
           name: openOMSI-ipa
           path: dist/apple/openOMSI.ipa
           if-no-files-found: error
+
+        
